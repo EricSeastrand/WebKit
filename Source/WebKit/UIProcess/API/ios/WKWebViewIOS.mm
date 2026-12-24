@@ -1293,6 +1293,10 @@ static void changeContentOffsetBoundedInValidRange(UIScrollView *scrollView, Web
             _perProcessState.commitDidRestoreScrollPosition = YES;
         }
 
+        // WebPage::restorePageState() already set the exposed content rect in the web process to the saved one.
+        // If the scroll view could not move there, the next update is the same as the last one sent, and would be
+        // dropped, leaving the web process with the saved rect.
+        _alwaysSendNextVisibleContentRectUpdate = YES;
         needUpdateVisibleContentRects = YES;
     }
 
