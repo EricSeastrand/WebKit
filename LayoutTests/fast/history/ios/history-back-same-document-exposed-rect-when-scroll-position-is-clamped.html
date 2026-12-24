@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../../resources/js-test.js"></script>
+<script src="../../../resources/ui-helper.js"></script>
+<style>
+    body {
+        margin: 0;
+    }
+
+    .tall {
+        height: 5000px;
+    }
+
+    /* Out of flow, so that logging does not change the scroll position or the scrollable height. */
+    #log {
+        position: fixed;
+        top: 0;
+    }
+</style>
+</head>
+<body>
+<div id="log">
+    <div id="description"></div>
+    <div id="console"></div>
+</div>
+<div id="spacer"></div>
+<script>
+    window.jsTestIsAsync = true;
+
+    description("Tests that a same-document back navigation does not leave the web process with the exposed rect of the saved history entry when the saved scroll position is no longer reachable.");
+
+    const spacer = document.getElementById("spacer");
+
+    function exposedTop()
+    {
+        return Math.round(internals.exposedContentRect().y);
+    }
+
+    async function setSpacerIsTall(isTall)
+    {
+        spacer.classList.toggle("tall", isTall);
+        await UIHelper.ensurePresentationUpdate();
+        await UIHelper.ensurePresentationUpdate();
+    }
+
+    async function goBack()
+    {
+        await new Promise(resolve => {
+            window.addEventListener("popstate", resolve, { once: true });
+            history.back();
+        });
+        await UIHelper.ensurePresentationUpdate();
+        await UIHelper.ensurePresentationUpdate();
+    }
+
+    async function leaveEntryWhileScrolled(addHistoryEntry)
+    {
+        await setSpacerIsTall(true);
+        window.scrollTo(0, 400);
+        await UIHelper.ensurePresentationUpdate();
+        await UIHelper.ensurePresentationUpdate();
+        shouldBe("exposedTop()", "400");
+
+        addHistoryEntry();
+    }
+
+    async function testUnreachablePosition(name, addHistoryEntry)
+    {
+        debug("");
+        debug(`${name}: the saved scroll position is out of range when going back`);
+        await leaveEntryWhileScrolled(addHistoryEntry);
+
+        await setSpacerIsTall(false);
+        shouldBe("window.scrollY", "0");
+        shouldBe("exposedTop()", "0");
+
+        await goBack();
+        shouldBe("window.scrollY", "0");
+        shouldBe("exposedTop()", "0");
+    }
+
+    async function testReachablePosition(name, addHistoryEntry)
+    {
+        debug("");
+        debug(`${name}: the saved scroll position is in range when going back`);
+        await leaveEntryWhileScrolled(addHistoryEntry);
+
+        window.scrollTo(0, 0);
+        await UIHelper.ensurePresentationUpdate();
+        await UIHelper.ensurePresentationUpdate();
+        shouldBe("exposedTop()", "0");
+
+        await goBack();
+        shouldBe("window.scrollY", "400");
+        shouldBe("exposedTop()", "400");
+    }
+
+    // History entries cannot be created inside the load handler.
+    window.addEventListener("load", () => setTimeout(async () => {
+        history.scrollRestoration = "auto";
+
+        await testUnreachablePosition("Fragment navigation", () => { location.hash = "next"; });
+        await testUnreachablePosition("pushState", () => { history.pushState(null, "", "#pushed"); });
+        await testReachablePosition("pushState", () => { history.pushState(null, "", "#pushed-again"); });
+
+        finishJSTest();
+    }, 0));
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+Tests that a same-document back navigation does not leave the web process with the exposed rect of the saved history entry when the saved scroll position is no longer reachable.
+
+On success, you will see a series of "PASS" messages, followed by "TEST COMPLETE".
+
+
+Fragment navigation: the saved scroll position is out of range when going back
+PASS exposedTop() is 400
+PASS window.scrollY is 0
+PASS exposedTop() is 0
+PASS window.scrollY is 0
+PASS exposedTop() is 0
+
+pushState: the saved scroll position is out of range when going back
+PASS exposedTop() is 400
+PASS window.scrollY is 0
+PASS exposedTop() is 0
+PASS window.scrollY is 0
+PASS exposedTop() is 0
+
+pushState: the saved scroll position is in range when going back
+PASS exposedTop() is 400
+PASS exposedTop() is 0
+PASS window.scrollY is 400
+PASS exposedTop() is 400
+PASS successfullyParsed is true
+
+TEST COMPLETE
+
